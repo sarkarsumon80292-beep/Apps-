@@ -1,0 +1,233 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SS Game Store - User Panel</title>
+    <style>
+        /* --- GAMING THEME CSS --- */
+        :root {
+            --bg-color: #0f0c29;
+            --card-bg: #1a1a2e;
+            --primary: #e94560;
+            --secondary: #16213e;
+            --text: #ffffff;
+            --text-muted: #a0a0a0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: sans-serif; }
+        body { background: var(--bg-color); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* AUTH SCREEN */
+        #auth-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 1000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .auth-box { background: var(--card-bg); padding: 2rem; border-radius: 15px; width: 90%; max-width: 400px; text-align: center; border: 1px solid var(--primary); }
+        .auth-input { width: 100%; padding: 12px; margin: 10px 0; background: var(--secondary); border: none; color: white; border-radius: 5px; outline: none; }
+        .auth-btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        .switch-auth { margin-top: 15px; color: var(--text-muted); cursor: pointer; font-size: 0.9rem; }
+        .switch-auth span { color: var(--primary); text-decoration: underline; }
+
+        /* MAIN APP */
+        #app-screen { display: none; height: 100%; flex-direction: column; }
+        header { padding: 15px; background: var(--secondary); text-align: center; font-size: 1.2rem; font-weight: bold; border-bottom: 2px solid var(--primary); }
+        
+        #content-area { flex: 1; overflow-y: auto; padding: 15px; padding-bottom: 80px; }
+
+        /* GRID (3 Items per line) */
+        .grid-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+        /* CARD DESIGN */
+        .card { background: var(--card-bg); border-radius: 10px; padding: 8px; text-align: center; border: 1px solid #333; display: flex; flex-direction: column; align-items: center; }
+        .card-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 8px; background: #000; margin-bottom: 5px; }
+        .card-title { font-size: 0.8rem; font-weight: bold; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+        .action-btn { width: 100%; padding: 5px; margin-top: 3px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.7rem; color: white; }
+        .btn-play { background: #4caf50; margin-bottom: 3px; }
+        .btn-down { background: #2196f3; }
+
+        /* PROFILE */
+        .profile-info { text-align: center; padding: 20px; background: var(--card-bg); border-radius: 10px; margin-top: 20px; }
+
+        /* NAV */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--secondary); display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid #333; }
+        .nav-item { color: var(--text-muted); text-align: center; cursor: pointer; font-size: 0.8rem; flex: 1; }
+        .nav-item.active { color: var(--primary); }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* PLAY MODAL */
+        #play-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 2000; display: none; flex-direction: column; }
+        #play-frame-container { flex: 1; width: 100%; background: white; }
+        #close-play { padding: 15px; background: var(--primary); color: white; text-align: center; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <h1 style="color:var(--primary); margin-bottom:20px;">SS STORE</h1>
+        <div id="login-form" class="auth-box">
+            <h2>Login</h2>
+            <input type="email" id="login-email" class="auth-input" placeholder="Email">
+            <input type="password" id="login-pass" class="auth-input" placeholder="Password">
+            <button class="auth-btn" id="btn-login">LOGIN</button>
+            <div class="switch-auth" onclick="toggleAuth('signup')">Create Account? <span>Sign Up</span></div>
+        </div>
+        <div id="signup-form" class="auth-box" style="display:none;">
+            <h2>Sign Up</h2>
+            <input type="text" id="signup-name" class="auth-input" placeholder="Full Name">
+            <input type="email" id="signup-email" class="auth-input" placeholder="Email">
+            <input type="password" id="signup-pass" class="auth-input" placeholder="Password">
+            <button class="auth-btn" id="btn-signup">SIGN UP</button>
+            <div class="switch-auth" onclick="toggleAuth('login')">Have Account? <span>Login</span></div>
+        </div>
+    </div>
+
+    <div id="app-screen">
+        <header id="header-title">SS Games</header>
+        <div id="content-area">
+            
+            <div id="page-games" class="section active">
+                <div id="games-list" class="grid-container">
+                    <p style="grid-column:1/-1; text-align:center; margin-top:50px;">Loading Games...</p>
+                </div>
+            </div>
+
+            <div id="page-apps" class="section">
+                <div id="apps-list" class="grid-container">
+                    <p style="grid-column:1/-1; text-align:center; margin-top:50px;">Loading Apps...</p>
+                </div>
+            </div>
+
+            <div id="page-profile" class="section">
+                <div class="profile-info">
+                    <div style="font-size:3rem;">👤</div>
+                    <h2 id="profile-name">User</h2>
+                    <p id="profile-email" style="color:#aaa;">...</p>
+                    <p style="font-size:0.7rem; color:#555; margin-top:5px;">UID: <span id="profile-uid"></span></p>
+                    <button class="auth-btn" style="background:#555; margin-top:20px;" onclick="logout()">LOGOUT</button>
+                </div>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('games', this)">🎮<br>Games</div>
+            <div class="nav-item" onclick="switchTab('apps', this)">📱<br>Apps</div>
+            <div class="nav-item" onclick="switchTab('profile', this)">👤<br>Profile</div>
+        </nav>
+    </div>
+
+    <div id="play-modal">
+        <div id="close-play" onclick="closePlay()">❌ CLOSE</div>
+        <div id="play-frame-container"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-auth.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMyXjJP2RczvRTU73xULI0t1MPuClJXeY",
+            authDomain: "ss-game-store-u.firebaseapp.com",
+            databaseURL: "https://ss-game-store-u-default-rtdb.firebaseio.com",
+            projectId: "ss-game-store-u",
+            storageBucket: "ss-game-store-u.firebasestorage.app",
+            messagingSenderId: "311156119518",
+            appId: "1:311156119518:web:4747c871b39395b8f02f4f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        // --- AUTH ---
+        const loginBtn = document.getElementById('btn-login');
+        const signupBtn = document.getElementById('btn-signup');
+
+        signupBtn.addEventListener('click', () => {
+            const n = document.getElementById('signup-name').value;
+            const e = document.getElementById('signup-email').value;
+            const p = document.getElementById('signup-pass').value;
+            if(n && e && p) {
+                createUserWithEmailAndPassword(auth, e, p).then(cred => {
+                    updateProfile(cred.user, { displayName: n });
+                }).catch(err => alert(err.message));
+            }
+        });
+
+        loginBtn.addEventListener('click', () => {
+            const e = document.getElementById('login-email').value;
+            const p = document.getElementById('login-pass').value;
+            signInWithEmailAndPassword(auth, e, p).catch(err => alert(err.message));
+        });
+
+        onAuthStateChanged(auth, user => {
+            if(user) {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-screen').style.display = 'flex';
+                document.getElementById('profile-name').innerText = user.displayName || "User";
+                document.getElementById('profile-email').innerText = user.email;
+                document.getElementById('profile-uid').innerText = user.uid;
+                loadData();
+            } else {
+                document.getElementById('auth-screen').style.display = 'flex';
+                document.getElementById('app-screen').style.display = 'none';
+            }
+        });
+
+        window.logout = () => signOut(auth);
+
+        // --- LOAD DATA ---
+        function loadData() {
+            onValue(ref(db, 'store_items'), snapshot => {
+                const gList = document.getElementById('games-list');
+                const aList = document.getElementById('apps-list');
+                gList.innerHTML = ""; aList.innerHTML = "";
+                const data = snapshot.val();
+                
+                if(!data) {
+                    gList.innerHTML = "<p style='grid-column:1/-1;text-align:center'>No Data</p>";
+                    return;
+                }
+
+                Object.values(data).forEach(item => {
+                    const safeLink = item.downloadLink ? item.downloadLink.replace(/'/g, "\\'") : "";
+                    const safeCode = item.playCode ? btoa(item.playCode) : "";
+                    
+                    const html = `
+                        <div class="card">
+                            <img src="${item.logo}" class="card-img" onerror="this.src='https://via.placeholder.com/100'">
+                            <div class="card-title">${item.name}</div>
+                            ${item.playCode ? `<button class="action-btn btn-play" onclick="playItem('${safeCode}')">PLAY</button>` : ''}
+                            ${item.downloadLink ? `<button class="action-btn btn-down" onclick="window.open('${safeLink}', '_blank')">DOWN</button>` : ''}
+                        </div>`;
+
+                    if(item.type === 'game') gList.innerHTML += html;
+                    else aList.innerHTML += html;
+                });
+            });
+        }
+
+        window.playItem = (code) => {
+            document.getElementById('play-modal').style.display = 'flex';
+            document.getElementById('play-frame-container').innerHTML = `<iframe style="width:100%;height:100%;border:none;" srcdoc="${atob(code).replace(/"/g, '&quot;')}" sandbox="allow-scripts allow-same-origin"></iframe>`;
+        };
+        window.closePlay = () => {
+            document.getElementById('play-modal').style.display = 'none';
+            document.getElementById('play-frame-container').innerHTML = "";
+        }
+    </script>
+    
+    <script>
+        function switchTab(t, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('page-'+t).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('header-title').innerText = t === 'games' ? 'SS Games' : t === 'apps' ? 'SS Apps' : 'My Profile';
+        }
+        function toggleAuth(t) {
+            document.getElementById('login-form').style.display = t === 'login' ? 'block' : 'none';
+            document.getElementById('signup-form').style.display = t === 'signup' ? 'block' : 'none';
+        }
+    </script>
+</body>
+</html>
